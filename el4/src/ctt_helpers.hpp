@@ -319,7 +319,11 @@ public:
   // EL3 FirstMove does not check feasibility; EL4 enumerates valid moves only.
   bool first_move(const TT_State& st, MoveLecture& mv) const
   {
+    const Faculty& in = input();
     mv.course = 0;
+    while (in.CourseVector(mv.course).Lectures() == 0) // EL4 port: skip courses without lectures (F5)
+      if (++mv.course == in.Courses())
+        return false;
     FirstFromPeriod(st, mv);
     mv.old_room = st(mv.course, mv.from);
     FirstToPeriod(st, mv);
@@ -365,7 +369,10 @@ protected:
     }
     else if (mv.course < in.Courses() - 1)
     {
-      mv.course++;
+      do // EL4 port: skip courses without lectures (F5)
+        if (++mv.course == in.Courses())
+          return false;
+      while (in.CourseVector(mv.course).Lectures() == 0);
       FirstFromPeriod(st, mv);
       mv.old_room = st(mv.course, mv.from);
       FirstToPeriod(st, mv);
@@ -643,6 +650,8 @@ protected:
   bool FirstPeriod2(const TT_State& st, SwapLectures& mv) const
   {
     const Faculty& in = input();
+    if (in.CourseVector(mv.course2).Lectures() == 0) // EL4 port: course without lectures (F5)
+      return false;
     mv.lecture_index2 = 0;
     mv.period2 = st.LecturePeriod(mv.course2, mv.lecture_index2);
 
@@ -703,6 +712,8 @@ protected:
   bool FirstPeriod1(const TT_State& st, SwapLectures& mv) const
   {
     const Faculty& in = input();
+    if (input().CourseVector(mv.course1).Lectures() == 0) // EL4 port: course without lectures (F5)
+      return false;
     mv.lecture_index1 = 0;
     mv.period1 = st.LecturePeriod(mv.course1, mv.lecture_index1);
     mv.room1 = st(mv.course1, mv.period1);

@@ -127,16 +127,23 @@ int main(int argc, char* argv[])
 {
   if (argc < 3)
   {
-    std::cerr << "usage: " << argv[0] << " <instance.ectt> <solution>... [--samples N]\n";
+    std::cerr << "usage: " << argv[0] << " <instance.ectt> <solution>... [--samples N] [--kick-enumeration-limit N]\n";
     return 2;
   }
   std::size_t samples = 100000;
+  // the Kick neighborhood check enumerates every Kick (about the square of
+  // lectures x periods x rooms): on the largest instances it does not fit in
+  // memory or time, so above this size it is skipped (the delta checks of the
+  // Kick and the random Kick test still run)
+  std::size_t kick_enumeration_limit = 3000000;
   std::vector<std::string> solutions;
   for (int i = 2; i < argc; ++i)
   {
     std::string a = argv[i];
     if (a == "--samples" && i + 1 < argc)
       samples = std::stoul(argv[++i]);
+    else if (a == "--kick-enumeration-limit" && i + 1 < argc)
+      kick_enumeration_limit = std::stoul(argv[++i]);
     else
       solutions.push_back(a);
   }
@@ -155,6 +162,12 @@ int main(int argc, char* argv[])
     }
     { // 1a. MoveLecture and SwapLectures, also from random (infeasible) solutions
       elt::fixture<TT_SolutionManager> f{Faculty(in), st, {.seed = seed}};
+      // with every room occupied in every period (instance test4) there is no
+      // MoveLecture: its random move would loop forever, and the solver uses
+      // swaps only (see ctt_main.cpp)
+      const bool ml = in.TotalLectures() != in.Periods() * in.Rooms();
+      if (!ml)
+        std::cout << "  MoveLecture checks skipped: full occupation, the neighborhood is empty\n";
       const auto r = elt::run_checks(
           elt::check_solution_manager(f),
           elt::check_cost_component<Conflicts>(f),
@@ -162,12 +175,12 @@ int main(int argc, char* argv[])
           elt::check_cost_component<MinWorkingDays>(f),
           elt::check_cost_component<IsolatedLectures>(f),
           elt::check_cost_component<RoomStability>(f),
-          elt::check_neighborhood<TT_MoveLectureNeighborhoodExplorer>(f),
-          elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, Conflicts, MoveLectureDeltaConflicts>(f),
-          elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, RoomCapacity, MoveLectureDeltaRoomCapacity>(f),
-          elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, MinWorkingDays, MoveLectureDeltaMinWorkingDays>(f),
-          elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, IsolatedLectures, MoveLectureDeltaIsolatedLectures>(f),
-          elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, RoomStability, MoveLectureDeltaRoomStability>(f),
+          ml ? elt::check_neighborhood<TT_MoveLectureNeighborhoodExplorer>(f) : elt::check_report{},
+          ml ? elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, Conflicts, MoveLectureDeltaConflicts>(f) : elt::check_report{},
+          ml ? elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, RoomCapacity, MoveLectureDeltaRoomCapacity>(f) : elt::check_report{},
+          ml ? elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, MinWorkingDays, MoveLectureDeltaMinWorkingDays>(f) : elt::check_report{},
+          ml ? elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, IsolatedLectures, MoveLectureDeltaIsolatedLectures>(f) : elt::check_report{},
+          ml ? elt::check_delta_cost_component<TT_MoveLectureNeighborhoodExplorer, RoomStability, MoveLectureDeltaRoomStability>(f) : elt::check_report{},
           elt::check_neighborhood<TT_SwapLecturesNeighborhoodExplorer>(f),
           elt::check_delta_cost_component<TT_SwapLecturesNeighborhoodExplorer, Conflicts, SwapLecturesDeltaConflicts>(f),
           elt::check_delta_cost_component<TT_SwapLecturesNeighborhoodExplorer, RoomCapacity, SwapLecturesDeltaRoomCapacity>(f),
@@ -180,8 +193,13 @@ int main(int argc, char* argv[])
     { // 1b. Kick, from the feasible solution only (the Kick assumes no conflicts)
       elt::fixture<TT_SolutionManager> f{Faculty(in), st, {.random_solutions = 0, .seed = seed}};
       const TT_KickNeighborhoodExplorer nhe(f.solution_manager(), KickBiases{});
+      const std::size_t size = std::size_t(in.TotalLectures()) * in.Periods() * in.Rooms();
+      const bool enumerate = size <= kick_enumeration_limit;
+      if (!enumerate)
+        std::cout << "  Kick neighborhood check skipped: lectures x periods x rooms = " << size
+                  << " > " << kick_enumeration_limit << '\n';
       const auto r = elt::run_checks(
-          elt::check_neighborhood(f, nhe),
+          enumerate ? elt::check_neighborhood(f, nhe) : elt::check_report{},
           elt::check_delta_cost_component(f, nhe, RoomCapacity(f.input()), KickDeltaRoomCapacity(f.input())),
           elt::check_delta_cost_component(f, nhe, MinWorkingDays(f.input()), KickDeltaMinWorkingDays(f.input())),
           elt::check_delta_cost_component(f, nhe, IsolatedLectures(f.input()), KickDeltaIsolatedLectures(f.input())),

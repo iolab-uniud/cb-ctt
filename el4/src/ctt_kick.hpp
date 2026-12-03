@@ -153,7 +153,11 @@ public:
 
   bool first_move(const TT_State& st, Kick& mv) const
   {
+    const Faculty& in = input();
     mv.course1 = 0;
+    while (in.CourseVector(mv.course1).Lectures() == 0) // EL4 port: skip courses without lectures (F5)
+      if (++mv.course1 == in.Courses())
+        return false;
     mv.lecture_index1 = 0;
     mv.period1 = st.LecturePeriod(mv.course1, mv.lecture_index1);
     mv.room1 = st(mv.course1, mv.period1);
@@ -515,7 +519,10 @@ protected:
     }
     else if (mv.course1 < in.Courses() - 1)
     {
-      mv.course1++;
+      do // EL4 port: skip courses without lectures (F5)
+        if (++mv.course1 == in.Courses())
+          return false;
+      while (in.CourseVector(mv.course1).Lectures() == 0);
       mv.lecture_index1 = 0;
       mv.period1 = st.LecturePeriod(mv.course1, mv.lecture_index1);
       mv.room1 = st(mv.course1, mv.period1);
