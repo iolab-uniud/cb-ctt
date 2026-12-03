@@ -358,7 +358,9 @@ int main(int argc, char* argv[])
       point = point.substr(0, point.find_last_of("."));
       cout << instance_name << "; " << point << "; " << o.method
            << "; " << outcome.violations_s1 << "; " << cc1 << "; " << total << "; " << outcome.time_s1 << "; " << outcome.time_sa << "; " << initial_seed << "; " << outcome.sa_iterations;
-      for (int v : {cc1, cc3, cc4, cc5, cc6})
+      // as EL3 CostComponent::Cost: the weighted value of each component
+      for (int v : {cc1, cc3, static_cast<int>(Faculty::MIN_WORKING_DAYS_COST) * cc4,
+                    static_cast<int>(Faculty::ISOLATED_LECTURES_COST) * cc5, static_cast<int>(Faculty::STABILITY_COST) * cc6})
         cout << "; " << v;
       cout << "; " << outcome.evaluations << endl; // EL4 port: total evaluations (all stages)
     }
