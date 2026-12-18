@@ -17,12 +17,13 @@ requires (see the header comment of each file).
 
 ## Build
 
-Requirements: a C++23 compiler (GCC 15 or later, Clang 22 or later), CMake
+Requirements: Clang 22 or later with libc++ (the build adds `-stdlib=libc++`
+off Apple; the project builds all solver versions this way), CMake
 3.25 or later, and a checkout of EasyLocal 4 (header-only, no other dependency;
 Boost is no longer needed).
 
 ```bash
-cmake -S el4 -B build -DCMAKE_CXX_COMPILER=g++-15 -DEASYLOCAL_DIR=/path/to/easylocal
+cmake -S el4 -B build -DCMAKE_CXX_COMPILER=clang++ -DEASYLOCAL_DIR=/path/to/easylocal
 cmake --build build
 ```
 

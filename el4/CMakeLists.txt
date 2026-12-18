@@ -11,6 +11,15 @@ endif()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# All builds use clang with libc++: the standard distributions differ between
+# standard libraries, and the reference results are those of libc++.
+if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  message(WARNING "use clang with libc++: with another compiler and standard library the random draws, hence the results for a seed, may differ")
+elseif(NOT APPLE)
+  add_compile_options(-stdlib=libc++)
+  add_link_options(-stdlib=libc++)
+endif()
 set(CMAKE_CXX_EXTENSIONS OFF)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
